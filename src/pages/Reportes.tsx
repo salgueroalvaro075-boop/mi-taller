@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom';
 import { useData } from '../modules/DataProvider';
 import { useSync } from '../sync/SyncProvider';
 import { Empty, PageHead, StatusBadge } from '../components/ui';
-import { downloadOrdersListPdf } from '../utils/pdf';
+import { buildOrdersListPdf, type PdfFile } from '../utils/pdf';
+import PdfPreview from '../components/PdfPreview';
 import { METHOD_LABEL, STATUS_LABEL, fmtDate, fmtDateTime, localDay, money, monthStartStr, orderCode, weekStart } from '../utils/format';
 import type { OrderStatus } from '../types';
 
@@ -14,6 +15,7 @@ export default function Reportes() {
   const d = useData();
   const { online, pending } = useSync();
   const [tab, setTab] = useState<Tab>('ingresos');
+  const [pv, setPv] = useState<PdfFile | null>(null);
   const [from, setFrom] = useState(monthStartStr());
   const [to, setTo] = useState(localDay(new Date()));
   const [group, setGroup] = useState<'dia' | 'semana' | 'mes'>('dia');
@@ -38,11 +40,11 @@ export default function Reportes() {
   const jobs = d.items.map((i) => ({ i, o: d.orderMap.get(i.order_id)! })).filter((x) => x.o && inRange(x.o.created_at))
     .sort((a, b) => b.o.created_at.localeCompare(a.o.created_at));
 
-  const pdfOrders = () => downloadOrdersListPdf({
+  const pdfOrders = async () => setPv(await buildOrdersListPdf({
     settings: d.settings, title: `Órdenes ${STATUS_LABEL[status].toLowerCase()}`, subtitle: `Período: ${from} a ${to}`,
     rows: ords.map((o) => ({ code: orderCode(o), date: fmtDate(o.created_at), client: d.clientMap.get(o.client_id)?.name || '', truck: d.truckMap.get(o.truck_id)?.plate || '',
       status: STATUS_LABEL[o.status], total: d.summary.get(o.id)?.total || 0, balance: d.summary.get(o.id)?.balance || 0 }))
-  });
+  }));
   return (
     <>
       <PageHead title="Reportes" />
@@ -67,7 +69,7 @@ export default function Reportes() {
             <tbody>{debts.map((o) => { const s = d.summary.get(o.id)!; return <tr key={o.id}><td><Link to={'/ordenes/' + o.id}>{orderCode(o)}</Link></td><td>{d.clientMap.get(o.client_id)?.name}</td>
               <td>{d.truckMap.get(o.truck_id)?.plate}</td><td className="right">{money(s.total)}</td><td className="right">{money(s.paid)}</td><td className="right neg">{money(s.balance)}</td></tr>; })}</tbody></table>
           {debts.length === 0 && <Empty text="No hay saldos pendientes" />}</>}
-        {tab === 'ordenes' && <><div className="row end" style={{ marginBottom: 8 }}><button className="btn" onClick={pdfOrders} disabled={ords.length === 0}>📄 Descargar PDF</button></div><table className="table"><thead><tr><th>Orden</th><th>Fecha</th><th>Cliente</th><th>Camión</th><th>Problema</th><th className="right">Total</th></tr></thead>
+        {tab === 'ordenes' && <><div className="row end" style={{ marginBottom: 8 }}><button className="btn" onClick={pdfOrders} disabled={ords.length === 0}>👁 Vista previa PDF</button></div><table className="table"><thead><tr><th>Orden</th><th>Fecha</th><th>Cliente</th><th>Camión</th><th>Problema</th><th className="right">Total</th></tr></thead>
           <tbody>{ords.map((o) => <tr key={o.id}><td><Link to={'/ordenes/' + o.id}>{orderCode(o)}</Link></td><td>{fmtDate(o.created_at)}</td><td>{d.clientMap.get(o.client_id)?.name}</td>
             <td>{d.truckMap.get(o.truck_id)?.plate}</td><td>{o.problem}</td><td className="right">{money(d.summary.get(o.id)?.total || 0)}</td></tr>)}</tbody></table>
           {ords.length === 0 && <Empty text="Sin órdenes en ese estado y período" />}</>}
@@ -81,6 +83,7 @@ export default function Reportes() {
           <tbody>{jobs.map(({ i, o }) => <tr key={i.id}><td>{fmtDate(o.created_at)}</td><td><Link to={'/ordenes/' + o.id}>{orderCode(o)}</Link></td><td>{d.truckMap.get(o.truck_id)?.plate}</td>
             <td>{i.description}</td><td>{i.status}</td><td className="right">{money(Number(i.price))}</td></tr>)}</tbody></table>{jobs.length === 0 && <Empty text="Sin trabajos en el período" />}</>}
       </div>
+      {pv && <PdfPreview file={pv} onClose={() => setPv(null)} />}
     </>
   );
 }

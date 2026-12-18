@@ -7,7 +7,8 @@ import { Empty, PageHead, PendingTag, StatusBadge, useUI } from '../components/u
 import PaymentForm from '../components/PaymentForm';
 import { deleteRow, insertRow, logEvent, updateRow } from '../services/data';
 import { supabase } from '../lib/supabase';
-import { downloadOrderPdf } from '../utils/pdf';
+import { buildOrderPdf, type PdfFile } from '../utils/pdf';
+import PdfPreview from '../components/PdfPreview';
 import { ITEM_LABEL, METHOD_LABEL, STATUS_LABEL, fmtDateTime, money, nowIso, orderCode, uuid } from '../utils/format';
 import type { ItemStatus, OrderStatus } from '../types';
 
@@ -22,6 +23,7 @@ export default function OrdenDetalle() {
   const { online, syncNow, pendingIds } = useSync();
   const { toast, confirm } = useUI();
   const [ni, setNi] = useState({ description: '', price: '' });
+  const [pv, setPv] = useState<PdfFile | null>(null);
 
   const order = d.orderMap.get(id!);
   if (!d.loaded) return <p>Cargando…</p>;
@@ -37,7 +39,7 @@ export default function OrdenDetalle() {
 
   const pdf = async () => {
     try {
-      await downloadOrderPdf({ settings: d.settings, order, client, truck, items, payments: pays, ...sum, locked, userName: d.userName });
+      setPv(await buildOrderPdf({ settings: d.settings, order, client, truck, items, payments: pays, ...sum, locked, userName: d.userName }));
     } catch { toast('No se pudo generar el PDF', 'err'); }
   };
   const setStatus = async (next: OrderStatus) => {
@@ -88,7 +90,7 @@ export default function OrdenDetalle() {
   return (
     <>
       <PageHead title={orderCode(order)}>
-        <button className="btn" onClick={pdf}>📄 Descargar PDF</button>
+        <button className="btn" onClick={pdf}>👁 Vista previa PDF</button>
         {!locked && NEXT[order.status].map((s) => <button key={s} className={'btn ' + (s === 'en_reparacion' ? '' : 'primary')} onClick={() => setStatus(s)}>
           {s === 'en_reparacion' ? '↩ Reabrir' : s === 'terminado' && order.status === 'entregado' ? '↩ Volver a Terminado' : 'Marcar ' + STATUS_LABEL[s].toLowerCase()}</button>)}
       </PageHead>
@@ -139,6 +141,7 @@ export default function OrdenDetalle() {
         <div className="timeline">{events.slice().reverse().map((e) => (
           <div className="tl" key={e.id}><small>{fmtDateTime(e.created_at)} · {d.userName(e.user_id)}</small><div>{e.description}</div></div>))}</div>
       </div>
+      {pv && <PdfPreview file={pv} onClose={() => setPv(null)} />}
     </>
   );
 }

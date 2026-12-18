@@ -62,3 +62,9 @@ button.badge{cursor:pointer}.badge.ok{background:#dcf5ea;color:var(--ok)}.badge.
 .selrow{display:flex;gap:10px;align-items:stretch}.selrow select{flex:1;min-width:0}
 .btn.outline{background:#fff;border:1.5px solid var(--blue);color:var(--blue);font-weight:600;white-space:nowrap;padding:0 16px}
 .btn.outline:hover{background:#eef2ff}.btn.outline:disabled{border-color:#c3cdea;color:#a3b0d8;background:#fff}
+.pvwrap{position:fixed;inset:0;z-index:70;background:#3a4052;display:flex;flex-direction:column}
+.pvbar{display:flex;align-items:center;gap:8px;padding:10px 12px;padding-top:max(10px,env(safe-area-inset-top));background:var(--navy);color:#fff}
+.pvbar b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pvbody{flex:1;overflow:auto;padding:10px 8px 24px;-webkit-overflow-scrolling:touch}
+.pdfpage{display:block;margin:0 auto 12px;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.4)}
+.pvmsg{color:#fff;text-align:center;padding:30px 12px}

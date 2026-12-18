@@ -2,6 +2,14 @@ import type { jsPDF } from 'jspdf';
 import type { Client, OrderItem, Payment, Settings, Truck, WorkOrder } from '../types';
 import { ITEM_LABEL, METHOD_LABEL, STATUS_LABEL, fmtDateTime, localDay, money, orderCode } from './format';
 
+export interface PdfFile { blob: Blob; name: string }
+export function downloadBlob(f: PdfFile) {
+  const url = URL.createObjectURL(f.blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
 async function libs() {
   const [{ jsPDF: PDF }, at] = await Promise.all([import('jspdf'), import('jspdf-autotable')]);
   const m: any = at;
@@ -44,7 +52,7 @@ export interface OrderPdfData {
   locked: boolean; userName(id: string): string;
 }
 
-export async function downloadOrderPdf(d: OrderPdfData) {
+export async function buildOrderPdf(d: OrderPdfData) {
   const { PDF, autoTable } = await libs();
   const logo = await logoData();
   const doc = new PDF({ unit: 'mm', format: 'a4' });
@@ -96,11 +104,11 @@ export async function downloadOrderPdf(d: OrderPdfData) {
     y = finalY(doc) + 8;
   }
   footer(doc);
-  doc.save(`orden-${code}.pdf`);
+  return { blob: doc.output('blob'), name: `orden-${code}.pdf` } as PdfFile;
 }
 
 export interface ListRow { code: string; date: string; client: string; truck: string; status: string; total: number; balance: number }
-export async function downloadOrdersListPdf(o: { settings: Settings | null; title: string; subtitle: string; rows: ListRow[] }) {
+export async function buildOrdersListPdf(o: { settings: Settings | null; title: string; subtitle: string; rows: ListRow[] }) {
   const { PDF, autoTable } = await libs();
   const logo = await logoData();
   const doc = new PDF({ unit: 'mm', format: 'a4' });
@@ -114,5 +122,5 @@ export async function downloadOrdersListPdf(o: { settings: Settings | null; titl
     footStyles: { fillColor: [238, 241, 246], textColor: 0, fontStyle: 'bold' }
   });
   footer(doc);
-  doc.save(`ordenes-${localDay(new Date())}.pdf`);
+  return { blob: doc.output('blob'), name: `ordenes-${localDay(new Date())}.pdf` } as PdfFile;
 }
