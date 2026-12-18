@@ -63,16 +63,22 @@ export default function OrdenNueva() {
     <>
       <PageHead title="Nueva orden de trabajo" />
       <form className="card form" onSubmit={save}>
-        <div>
-          <Field label="Cliente *"><select value={clientId} onChange={(e) => { setClientId(e.target.value); setTruckId(''); setNewTruck(null); }}>
-            <option value="">— Seleccione —</option>{clients.slice().sort((a, b) => a.name.localeCompare(b.name)).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>
-          {!newClient && <button type="button" className="btn small" style={{ marginBottom: 12 }} onClick={() => setNewClient({ name: '', phone: '' })}>+ Nuevo cliente</button>}
+        <div className="field">
+          <span>Cliente *</span>
+          <div className="selrow">
+            <select value={clientId} onChange={(e) => { setClientId(e.target.value); setTruckId(''); setNewTruck(null); }}>
+              <option value="">Selecciona…</option>{clients.slice().sort((a, b) => a.name.localeCompare(b.name)).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
+            <button type="button" className="btn outline" onClick={() => setNewClient({ name: '', phone: '' })}>Nuevo</button>
+          </div>
         </div>
-        <div>
-          <Field label="Camión *"><select value={truckId} onChange={(e) => setTruckId(e.target.value)} disabled={!clientId}>
-            <option value="">{clientId && myTrucks.length === 0 ? 'Este cliente no tiene camiones' : '— Seleccione —'}</option>
-            {myTrucks.map((t) => <option key={t.id} value={t.id}>{t.plate} {t.brand} {t.model}</option>)}</select></Field>
-          {!newTruck && <button type="button" className="btn small" style={{ marginBottom: 12 }} disabled={!clientId} onClick={() => setNewTruck({ plate: '', brand: '', model: '' })}>+ Nuevo camión</button>}
+        <div className="field">
+          <span>Camión *</span>
+          <div className="selrow">
+            <select value={truckId} onChange={(e) => setTruckId(e.target.value)} disabled={!clientId}>
+              <option value="">{!clientId ? 'Primero elige un cliente' : myTrucks.length === 0 ? 'Este cliente no tiene camiones' : 'Selecciona…'}</option>
+              {myTrucks.map((t) => <option key={t.id} value={t.id}>{t.plate} {t.brand} {t.model}</option>)}</select>
+            <button type="button" className="btn outline" disabled={!clientId} onClick={() => setNewTruck({ plate: '', brand: '', model: '' })}>Nuevo</button>
+          </div>
         </div>
 
         <div className="full"><Field label="Problema reportado *"><textarea value={problem} onChange={(e) => setProblem(e.target.value)} /></Field></div>

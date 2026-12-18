@@ -59,3 +59,6 @@ button.badge{cursor:pointer}.badge.ok{background:#dcf5ea;color:var(--ok)}.badge.
 
 .overlay.top{align-items:flex-start;padding-top:max(10px,env(safe-area-inset-top))}
 .modal.wide{max-width:480px;max-height:calc(100dvh - 20px);overflow-y:auto}
+.selrow{display:flex;gap:10px;align-items:stretch}.selrow select{flex:1;min-width:0}
+.btn.outline{background:#fff;border:1.5px solid var(--blue);color:var(--blue);font-weight:600;white-space:nowrap;padding:0 16px}
+.btn.outline:hover{background:#eef2ff}.btn.outline:disabled{border-color:#c3cdea;color:#a3b0d8;background:#fff}
