@@ -89,7 +89,7 @@ export default function OrdenNueva() {
         <div className="full row end"><button type="button" className="btn" onClick={() => nav('/ordenes')}>Cancelar</button><button className="btn primary" disabled={busy}>Crear orden</button></div>
       </form>
       {newClient && (
-        <div className="overlay" onClick={() => setNewClient(null)}>
+        <div className="overlay top" onClick={() => setNewClient(null)}>
           <form className="modal wide" onClick={(e) => e.stopPropagation()} onSubmit={(e) => { e.preventDefault(); saveClient(); }}>
             <h3>Nuevo cliente</h3>
             <Field label="Nombre o razón social *"><input autoFocus value={newClient.name} onChange={(e) => setNewClient({ ...newClient, name: e.target.value })} /></Field>
@@ -100,7 +100,7 @@ export default function OrdenNueva() {
         </div>)}
 
       {newTruck && (
-        <div className="overlay" onClick={() => setNewTruck(null)}>
+        <div className="overlay top" onClick={() => setNewTruck(null)}>
           <form className="modal wide" onClick={(e) => e.stopPropagation()} onSubmit={(e) => { e.preventDefault(); saveTruck(); }}>
             <h3>Nuevo camión</h3>
             <p className="muted" style={{ marginTop: -6 }}>Cliente: <b>{clients.find((c) => c.id === clientId)?.name}</b></p>
