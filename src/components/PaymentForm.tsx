@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useAuth } from '../lib/auth';
 import { insertRow, logEvent } from '../services/data';
 import { METHOD_LABEL, money, nowIso, uuid } from '../utils/format';
@@ -8,7 +8,9 @@ import { useUI } from './ui';
 export default function PaymentForm({ orderId, balance, onDone }: { orderId: string; balance: number; onDone?: () => void }) {
   const { profile } = useAuth();
   const { toast } = useUI();
-  const [amount, setAmount] = useState('');
+  const [amount, setAmount] = useState(balance > 0 ? balance.toFixed(2) : '');
+  // El importe sugerido siempre es el saldo total pendiente (se puede editar)
+  useEffect(() => { setAmount(balance > 0.004 ? balance.toFixed(2) : ''); }, [orderId, balance]);
   const [method, setMethod] = useState<PayMethod>('efectivo');
   const [notes, setNotes] = useState('');
   const submit = async (e: FormEvent) => {
@@ -22,7 +24,7 @@ export default function PaymentForm({ orderId, balance, onDone }: { orderId: str
       registered_by: profile!.id, notes: notes.trim() || null, created_at: now
     });
     await logEvent(orderId, 'pago', `Pago registrado: ${money(a)} (${METHOD_LABEL[method]})`, profile!.id);
-    toast('Pago registrado'); setAmount(''); setNotes(''); onDone?.();
+    toast('Pago registrado'); setNotes(''); onDone?.();
   };
   if (balance <= 0.004) return <p className="muted">La orden no tiene saldo pendiente.</p>;
   return (
@@ -33,7 +35,7 @@ export default function PaymentForm({ orderId, balance, onDone }: { orderId: str
         {(Object.keys(METHOD_LABEL) as PayMethod[]).map((m) => <option key={m} value={m}>{METHOD_LABEL[m]}</option>)}</select></label>
       <label className="field full"><span>Nota (opcional)</span><input value={notes} onChange={(e) => setNotes(e.target.value)} /></label>
       <div className="full row end">
-        <button type="button" className="btn" onClick={() => setAmount(String(balance))}>Pagar saldo completo</button>
+        <button type="button" className="btn" onClick={() => setAmount(balance.toFixed(2))}>Usar total pendiente</button>
         <button className="btn primary">Registrar pago</button></div>
     </form>
   );

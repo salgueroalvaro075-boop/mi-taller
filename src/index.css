@@ -56,3 +56,5 @@ button.badge{cursor:pointer}.badge.ok{background:#dcf5ea;color:var(--ok)}.badge.
  .bnav small{font-size:11px}.bnav.active{color:#fff;background:var(--blue)}
  .barrow{grid-template-columns:64px 1fr 76px}
 }
+
+.modal.wide{max-width:480px;max-height:90vh;overflow-y:auto}

@@ -1,5 +1,5 @@
 import type { jsPDF } from 'jspdf';
-import type { Client, OrderEvent, OrderItem, Payment, Settings, Truck, WorkOrder } from '../types';
+import type { Client, OrderItem, Payment, Settings, Truck, WorkOrder } from '../types';
 import { ITEM_LABEL, METHOD_LABEL, STATUS_LABEL, fmtDateTime, localDay, money, orderCode } from './format';
 
 async function libs() {
@@ -40,7 +40,7 @@ const HEAD = { fillColor: [11, 16, 32] as [number, number, number], textColor: 2
 
 export interface OrderPdfData {
   settings: Settings | null; order: WorkOrder; client?: Client; truck?: Truck; items: OrderItem[];
-  events: OrderEvent[]; payments: Payment[]; total: number; paid: number; balance: number;
+  payments: Payment[]; total: number; paid: number; balance: number;
   locked: boolean; userName(id: string): string;
 }
 
@@ -84,19 +84,6 @@ export async function downloadOrderPdf(d: OrderPdfData) {
   });
   y = finalY(doc) + 8;
 
-  para('Informe final — trabajos realizados', d.order.final_description);
-  para('Informe final — diagnóstico / resultado', d.order.final_diagnosis);
-
-  const notes = d.events.filter((e) => e.kind === 'avance' || e.kind === 'observacion').sort((a, b) => a.created_at.localeCompare(b.created_at));
-  if (notes.length) {
-    if (y > 250) { doc.addPage(); y = 20; }
-    autoTable(doc, {
-      startY: y, head: [['Fecha', 'Usuario', 'Tipo', 'Detalle']], headStyles: HEAD, styles: { fontSize: 9 },
-      body: notes.map((e) => [fmtDateTime(e.created_at), d.userName(e.user_id), e.kind === 'avance' ? 'Avance' : 'Observación', e.description]),
-      columnStyles: { 0: { cellWidth: 30 }, 1: { cellWidth: 30 }, 2: { cellWidth: 24 } }
-    });
-    y = finalY(doc) + 8;
-  }
   if (d.payments.length) {
     if (y > 250) { doc.addPage(); y = 20; }
     autoTable(doc, {
@@ -108,12 +95,6 @@ export async function downloadOrderPdf(d: OrderPdfData) {
     });
     y = finalY(doc) + 8;
   }
-  if (y > 255) { doc.addPage(); y = 30; }
-  y = Math.max(y + 14, 250);
-  doc.setDrawColor(120); doc.setLineWidth(0.3);
-  doc.line(20, y, 90, y); doc.line(120, y, 190, y);
-  doc.setFontSize(9); doc.setTextColor(90);
-  doc.text('Firma del cliente', 55, y + 5, { align: 'center' }); doc.text('Firma del taller', 155, y + 5, { align: 'center' });
   footer(doc);
   doc.save(`orden-${code}.pdf`);
 }

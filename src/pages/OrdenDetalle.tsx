@@ -21,10 +21,7 @@ export default function OrdenDetalle() {
   const { profile, isPrincipal } = useAuth();
   const { online, syncNow, pendingIds } = useSync();
   const { toast, confirm } = useUI();
-  const [note, setNote] = useState('');
-  const [noteKind, setNoteKind] = useState<'avance' | 'observacion'>('avance');
   const [ni, setNi] = useState({ description: '', price: '' });
-  const [rep, setRep] = useState<{ d: string; g: string } | null>(null);
 
   const order = d.orderMap.get(id!);
   if (!d.loaded) return <p>Cargando…</p>;
@@ -37,11 +34,10 @@ export default function OrdenDetalle() {
   const events = d.events.filter((e) => e.order_id === order.id).sort((a, b) => a.created_at.localeCompare(b.created_at));
   const pays = d.payments.filter((p) => p.order_id === order.id).sort((a, b) => b.paid_at.localeCompare(a.paid_at));
   const client = d.clientMap.get(order.client_id), truck = d.truckMap.get(order.truck_id);
-  const report = rep ?? { d: order.final_description || '', g: order.final_diagnosis || '' };
 
   const pdf = async () => {
     try {
-      await downloadOrderPdf({ settings: d.settings, order, client, truck, items, events, payments: pays, ...sum, locked, userName: d.userName });
+      await downloadOrderPdf({ settings: d.settings, order, client, truck, items, payments: pays, ...sum, locked, userName: d.userName });
     } catch { toast('No se pudo generar el PDF', 'err'); }
   };
   const setStatus = async (next: OrderStatus) => {
@@ -54,10 +50,6 @@ export default function OrdenDetalle() {
     await updateRow('work_orders', order.id, { status: next });
     await logEvent(order.id, 'estado', `Estado: ${STATUS_LABEL[order.status]} → ${STATUS_LABEL[next]}`, uid);
     toast('Estado actualizado');
-  };
-  const addNote = async () => {
-    if (locked || !note.trim()) return;
-    await logEvent(order.id, noteKind, note.trim(), uid); setNote(''); toast('Registrado');
   };
   const addItem = async () => {
     if (locked) return;
@@ -83,12 +75,6 @@ export default function OrdenDetalle() {
     if (!(await confirm(`¿Quitar el trabajo "${it.description}"?`, { danger: true, okText: 'Quitar' }))) return;
     await deleteRow('work_order_items', itemId);
     await logEvent(order.id, 'trabajo', `Trabajo eliminado: ${it.description}`, uid);
-  };
-  const saveReport = async () => {
-    if (locked) return;
-    await updateRow('work_orders', order.id, { final_description: report.d.trim() || null, final_diagnosis: report.g.trim() || null });
-    await logEvent(order.id, 'informe', 'Informe final de reparación actualizado', uid);
-    setRep(null); toast('Informe guardado');
   };
   const voidPay = async (pid: string) => {
     if (locked && !(await confirm('Esta orden está CERRADA. Anular el pago la reabrirá con saldo pendiente. ¿Continuar?', { danger: true }))) return;
@@ -136,23 +122,6 @@ export default function OrdenDetalle() {
           <input style={{ flex: 3 }} placeholder="Nuevo trabajo" value={ni.description} onChange={(e) => setNi({ ...ni, description: e.target.value })} />
           <input style={{ flex: 1, minWidth: 90 }} type="number" step="0.01" min="0" placeholder="Bs" value={ni.price} onChange={(e) => setNi({ ...ni, price: e.target.value })} />
           <button className="btn primary" onClick={addItem}>Agregar</button></div>}
-      </div>
-
-      <div className="grid2">
-        <div className="card"><h3>Avances y observaciones</h3>
-          {!locked && <>
-            <div className="row" style={{ marginBottom: 8 }}>
-              <select style={{ width: 150 }} value={noteKind} onChange={(e) => setNoteKind(e.target.value as any)}><option value="avance">Avance</option><option value="observacion">Observación</option></select></div>
-            <textarea placeholder="Escriba el avance u observación…" value={note} onChange={(e) => setNote(e.target.value)} />
-            <div className="row end" style={{ margin: '8px 0 14px' }}><button className="btn primary" onClick={addNote}>Registrar</button></div></>}
-          <div className="timeline">{events.filter((e) => e.kind === 'avance' || e.kind === 'observacion').reverse().map((e) => (
-            <div className="tl" key={e.id}><small>{fmtDateTime(e.created_at)} · {d.userName(e.user_id)} · {e.kind === 'avance' ? 'Avance' : 'Observación'}</small><div>{e.description}</div></div>))}</div>
-        </div>
-        <div className="card"><h3>Informe final de reparación</h3>
-          <label className="field"><span>Trabajos realizados</span><textarea disabled={locked} value={report.d} onChange={(e) => setRep({ ...report, d: e.target.value })} /></label>
-          <label className="field"><span>Diagnóstico / resultado</span><textarea disabled={locked} value={report.g} onChange={(e) => setRep({ ...report, g: e.target.value })} /></label>
-          {!locked && <div className="row end"><button className="btn primary" disabled={!rep} onClick={saveReport}>Guardar informe</button></div>}
-        </div>
       </div>
 
       <div className="card"><h3>Pagos</h3>

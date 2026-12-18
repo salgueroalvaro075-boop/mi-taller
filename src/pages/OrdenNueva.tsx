@@ -75,29 +75,6 @@ export default function OrdenNueva() {
           {!newTruck && <button type="button" className="btn small" style={{ marginBottom: 12 }} disabled={!clientId} onClick={() => setNewTruck({ plate: '', brand: '', model: '' })}>+ Nuevo camión</button>}
         </div>
 
-        {newClient && (
-          <div className="full card" style={{ background: '#f5f8ff' }}>
-            <h3>Nuevo cliente</h3>
-            <div className="form">
-              <Field label="Nombre o razón social *"><input autoFocus value={newClient.name} onChange={(e) => setNewClient({ ...newClient, name: e.target.value })} /></Field>
-              <Field label="Teléfono"><input inputMode="tel" value={newClient.phone} onChange={(e) => setNewClient({ ...newClient, phone: e.target.value })} /></Field>
-            </div>
-            <div className="row end"><button type="button" className="btn" onClick={() => setNewClient(null)}>Cancelar</button>
-              <button type="button" className="btn primary" onClick={saveClient}>Guardar cliente</button></div>
-          </div>)}
-
-        {newTruck && (
-          <div className="full card" style={{ background: '#f5f8ff' }}>
-            <h3>Nuevo camión para {clients.find((c) => c.id === clientId)?.name}</h3>
-            <div className="form">
-              <Field label="Placa *"><input autoFocus value={newTruck.plate} onChange={(e) => setNewTruck({ ...newTruck, plate: e.target.value.toUpperCase() })} /></Field>
-              <Field label="Marca"><input value={newTruck.brand} onChange={(e) => setNewTruck({ ...newTruck, brand: e.target.value })} /></Field>
-              <Field label="Modelo"><input value={newTruck.model} onChange={(e) => setNewTruck({ ...newTruck, model: e.target.value })} /></Field>
-            </div>
-            <div className="row end"><button type="button" className="btn" onClick={() => setNewTruck(null)}>Cancelar</button>
-              <button type="button" className="btn primary" onClick={saveTruck}>Guardar camión</button></div>
-          </div>)}
-
         <div className="full"><Field label="Problema reportado *"><textarea value={problem} onChange={(e) => setProblem(e.target.value)} /></Field></div>
         <div className="full"><h3>Trabajos a realizar</h3>
           {rows.map((r, i) => (
@@ -111,6 +88,29 @@ export default function OrdenNueva() {
         </div>
         <div className="full row end"><button type="button" className="btn" onClick={() => nav('/ordenes')}>Cancelar</button><button className="btn primary" disabled={busy}>Crear orden</button></div>
       </form>
+      {newClient && (
+        <div className="overlay" onClick={() => setNewClient(null)}>
+          <form className="modal wide" onClick={(e) => e.stopPropagation()} onSubmit={(e) => { e.preventDefault(); saveClient(); }}>
+            <h3>Nuevo cliente</h3>
+            <Field label="Nombre o razón social *"><input autoFocus value={newClient.name} onChange={(e) => setNewClient({ ...newClient, name: e.target.value })} /></Field>
+            <Field label="Teléfono"><input inputMode="tel" value={newClient.phone} onChange={(e) => setNewClient({ ...newClient, phone: e.target.value })} /></Field>
+            <div className="row end"><button type="button" className="btn" onClick={() => setNewClient(null)}>Cancelar</button>
+              <button className="btn primary">Guardar cliente</button></div>
+          </form>
+        </div>)}
+
+      {newTruck && (
+        <div className="overlay" onClick={() => setNewTruck(null)}>
+          <form className="modal wide" onClick={(e) => e.stopPropagation()} onSubmit={(e) => { e.preventDefault(); saveTruck(); }}>
+            <h3>Nuevo camión</h3>
+            <p className="muted" style={{ marginTop: -6 }}>Cliente: <b>{clients.find((c) => c.id === clientId)?.name}</b></p>
+            <Field label="Placa *"><input autoFocus value={newTruck.plate} onChange={(e) => setNewTruck({ ...newTruck, plate: e.target.value.toUpperCase() })} /></Field>
+            <Field label="Marca"><input value={newTruck.brand} onChange={(e) => setNewTruck({ ...newTruck, brand: e.target.value })} /></Field>
+            <Field label="Modelo"><input value={newTruck.model} onChange={(e) => setNewTruck({ ...newTruck, model: e.target.value })} /></Field>
+            <div className="row end"><button type="button" className="btn" onClick={() => setNewTruck(null)}>Cancelar</button>
+              <button className="btn primary">Guardar camión</button></div>
+          </form>
+        </div>)}
     </>
   );
 }
