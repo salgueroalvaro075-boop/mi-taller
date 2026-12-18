@@ -198,8 +198,9 @@ for each row execute function public.check_payment();
 -- El total de la orden nunca puede quedar por debajo de lo ya pagado
 create or replace function public.check_total_vs_paid() returns trigger
 language plpgsql security definer set search_path = public as $$
-declare v_order uuid := coalesce(new.order_id, old.order_id); v_total numeric; v_paid numeric;
+declare v_order uuid; v_total numeric; v_paid numeric;
 begin
+  if tg_op = 'DELETE' then v_order := old.order_id; else v_order := new.order_id; end if;
   select coalesce(sum(price),0) into v_total from public.work_order_items where order_id = v_order;
   select coalesce(sum(amount),0) into v_paid from public.payments where order_id = v_order and status = 'confirmado';
   if v_total + 0.005 < v_paid then raise exception 'El total de la orden no puede ser menor a lo ya pagado'; end if;
@@ -311,3 +312,14 @@ create policy "settings_update" on public.workshop_settings for update to authen
 -- Sin sesión (anon) no hay acceso a ninguna tabla
 revoke all on all tables in schema public from anon;
 revoke all on all sequences in schema public from anon;
+
+-- ---------------------------------------------------------------------
+--  PERMISOS DE ACCESO (necesarios en proyectos nuevos de Supabase)
+--  La seguridad real la siguen dando las políticas RLS de arriba.
+-- ---------------------------------------------------------------------
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.clients, public.trucks, public.work_orders, public.work_order_items to authenticated;
+grant select, insert on public.work_order_events, public.payments to authenticated;
+grant select, update on public.profiles, public.workshop_settings to authenticated;
+revoke all on public.allowed_emails from authenticated, anon;
+grant usage, select on all sequences in schema public to authenticated;

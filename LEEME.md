@@ -37,3 +37,7 @@ Abra la dirección en Chrome (Android/PC) o Safari (iPhone) → *Instalar aplica
 
 ## Lista de verificación recomendada (en la dirección de Vercel)
 Ingreso · crear cliente/camión/orden · pago parcial y completo · crear 2.º administrador y entrar con él · desactivarlo · reportes · instalar PWA · modo avión: crear cliente y registrar avance, luego volver el Internet y revisar que se sincroniza · probar desde 2 dispositivos.
+
+## Actualización: órdenes cerradas, alta rápida y PDF
+- Instalación nueva: ejecute en SQL Editor, en orden, `01_schema.sql`, `02_administrador.sql` y `03_orden_cerrada.sql`.
+- Si ya tenía el sistema: ejecute solo `supabase/03_orden_cerrada.sql` y suba los archivos nuevos a GitHub.

@@ -17,9 +17,28 @@ export default function OrdenNueva() {
   const [problem, setProblem] = useState('');
   const [rows, setRows] = useState([{ description: '', price: '' }]);
   const [busy, setBusy] = useState(false);
+  const [newClient, setNewClient] = useState<null | { name: string; phone: string }>(null);
+  const [newTruck, setNewTruck] = useState<null | { plate: string; brand: string; model: string }>(null);
   const myTrucks = trucks.filter((t) => t.client_id === clientId);
   const total = rows.reduce((a, r) => a + (parseFloat(r.price) || 0), 0);
   const setRow = (i: number, k: 'description' | 'price', v: string) => setRows(rows.map((r, j) => (j === i ? { ...r, [k]: v } : r)));
+
+  const saveClient = async () => {
+    if (!newClient?.name.trim()) return toast('El nombre del cliente es obligatorio', 'err');
+    const id = uuid(), n = nowIso();
+    await insertRow('clients', { id, name: newClient.name.trim(), phone: newClient.phone.trim() || null, notes: null, created_at: n, updated_at: n });
+    setClientId(id); setTruckId(''); setNewClient(null); setNewTruck({ plate: '', brand: '', model: '' });
+    toast('Cliente creado. Ahora registre su camión.');
+  };
+  const saveTruck = async () => {
+    if (!clientId) return toast('Primero seleccione o cree el cliente', 'err');
+    const plate = newTruck?.plate.trim().toUpperCase();
+    if (!plate) return toast('La placa es obligatoria', 'err');
+    if (trucks.some((t) => t.plate.toUpperCase() === plate)) return toast('Ya existe un camión con esa placa', 'err');
+    const id = uuid(), n = nowIso();
+    await insertRow('trucks', { id, client_id: clientId, plate, brand: newTruck!.brand.trim() || null, model: newTruck!.model.trim() || null, created_at: n, updated_at: n });
+    setTruckId(id); setNewTruck(null); toast('Camión creado');
+  };
 
   const save = async (e: FormEvent) => {
     e.preventDefault();
@@ -44,11 +63,41 @@ export default function OrdenNueva() {
     <>
       <PageHead title="Nueva orden de trabajo" />
       <form className="card form" onSubmit={save}>
-        <Field label="Cliente *"><select value={clientId} onChange={(e) => { setClientId(e.target.value); setTruckId(''); }}>
-          <option value="">— Seleccione —</option>{clients.slice().sort((a, b) => a.name.localeCompare(b.name)).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>
-        <Field label="Camión *"><select value={truckId} onChange={(e) => setTruckId(e.target.value)} disabled={!clientId}>
-          <option value="">{clientId && myTrucks.length === 0 ? 'Este cliente no tiene camiones' : '— Seleccione —'}</option>
-          {myTrucks.map((t) => <option key={t.id} value={t.id}>{t.plate} {t.brand} {t.model}</option>)}</select></Field>
+        <div>
+          <Field label="Cliente *"><select value={clientId} onChange={(e) => { setClientId(e.target.value); setTruckId(''); setNewTruck(null); }}>
+            <option value="">— Seleccione —</option>{clients.slice().sort((a, b) => a.name.localeCompare(b.name)).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>
+          {!newClient && <button type="button" className="btn small" style={{ marginBottom: 12 }} onClick={() => setNewClient({ name: '', phone: '' })}>+ Nuevo cliente</button>}
+        </div>
+        <div>
+          <Field label="Camión *"><select value={truckId} onChange={(e) => setTruckId(e.target.value)} disabled={!clientId}>
+            <option value="">{clientId && myTrucks.length === 0 ? 'Este cliente no tiene camiones' : '— Seleccione —'}</option>
+            {myTrucks.map((t) => <option key={t.id} value={t.id}>{t.plate} {t.brand} {t.model}</option>)}</select></Field>
+          {!newTruck && <button type="button" className="btn small" style={{ marginBottom: 12 }} disabled={!clientId} onClick={() => setNewTruck({ plate: '', brand: '', model: '' })}>+ Nuevo camión</button>}
+        </div>
+
+        {newClient && (
+          <div className="full card" style={{ background: '#f5f8ff' }}>
+            <h3>Nuevo cliente</h3>
+            <div className="form">
+              <Field label="Nombre o razón social *"><input autoFocus value={newClient.name} onChange={(e) => setNewClient({ ...newClient, name: e.target.value })} /></Field>
+              <Field label="Teléfono"><input inputMode="tel" value={newClient.phone} onChange={(e) => setNewClient({ ...newClient, phone: e.target.value })} /></Field>
+            </div>
+            <div className="row end"><button type="button" className="btn" onClick={() => setNewClient(null)}>Cancelar</button>
+              <button type="button" className="btn primary" onClick={saveClient}>Guardar cliente</button></div>
+          </div>)}
+
+        {newTruck && (
+          <div className="full card" style={{ background: '#f5f8ff' }}>
+            <h3>Nuevo camión para {clients.find((c) => c.id === clientId)?.name}</h3>
+            <div className="form">
+              <Field label="Placa *"><input autoFocus value={newTruck.plate} onChange={(e) => setNewTruck({ ...newTruck, plate: e.target.value.toUpperCase() })} /></Field>
+              <Field label="Marca"><input value={newTruck.brand} onChange={(e) => setNewTruck({ ...newTruck, brand: e.target.value })} /></Field>
+              <Field label="Modelo"><input value={newTruck.model} onChange={(e) => setNewTruck({ ...newTruck, model: e.target.value })} /></Field>
+            </div>
+            <div className="row end"><button type="button" className="btn" onClick={() => setNewTruck(null)}>Cancelar</button>
+              <button type="button" className="btn primary" onClick={saveTruck}>Guardar camión</button></div>
+          </div>)}
+
         <div className="full"><Field label="Problema reportado *"><textarea value={problem} onChange={(e) => setProblem(e.target.value)} /></Field></div>
         <div className="full"><h3>Trabajos a realizar</h3>
           {rows.map((r, i) => (
